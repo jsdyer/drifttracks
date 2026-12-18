@@ -1,93 +1,87 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Check project subpath, archived values, playback, links and responsive behaviour."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os
 import shutil
 import tempfile
-import sys
 import threading
-from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
+class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
 
 def main():
-    screenshots = ROOT / "browser-checks"
+    screenshots = ROOT / 'browser-checks'
     screenshots.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree(ROOT / 'dist', Path(folder)/'drifttracks')
+        server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=folder))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
+            url = f'http://127.0.0.1:{server.server_port}/drifttracks/'
+            with sync_playwright() as pw:
+                b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'), args=['--no-proxy-server'])
+                p = b.new_page()
+                p.set_default_timeout(6000)
                 errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                for mode in ("light", "dark"):
-                    page.emulate_media(color_scheme=mode)
-                    for theme in ("forest", "clay", "orchid", "lagoon", "cobalt"):
-                        ratios = page.evaluate("""theme => {
-                          document.documentElement.dataset.theme = theme;
-                          function luminance(rgb) {
-                            const values = rgb.match(/[0-9]+/g).slice(0,3).map(n => n/255)
-                              .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
-                            return .2126*values[0]+.7152*values[1]+.0722*values[2];
-                          }
-                          return [['body','body'],['#status','section'],['#input','#input'],['#sample','#sample']]
-                            .map(([fg,bg]) => {
-                              const a=luminance(getComputedStyle(document.querySelector(fg)).color);
-                              const b=luminance(getComputedStyle(document.querySelector(bg)).backgroundColor);
-                              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-                            });
-                        }""", theme)
-                        assert min(ratios) >= 4.5, (theme, mode, ratios)
+                p.on('pageerror', lambda e: errors.append(str(e)))
+                p.route('**/assets/tool-metrics.js', lambda r: r.fulfill(body='', content_type='text/javascript'))
+                for w in (1280, 390, 320, 768):
+                    p.set_viewport_size({'width': w, 'height': 980})
+                    p.goto(url)
+                    p.wait_for_selector('#map .trail')
+                    assert p.inner_text('#along') == '3,792 km'
+                    assert p.inner_text('#away') == '2,189 km'
+                    assert p.locator('#buoy option').count() == 51
+                    if w in (1280, 390):
+                        p.screenshot(path=str(screenshots/f'drift-{w}.png'), full_page=True)
+                    p.click('#prompt button')
+                    assert p.inner_text('#along') == '1,799 km'
+                    assert p.inner_text('#away') == '1,271 km'
+                    p.click('#nextDay')
+                    assert p.inner_text('#along') == '1,837 km'
+                    assert p.inner_text('#away') == '1,239 km'
+                    p.reload()
+                    p.wait_for_selector('#map .trail')
+                    assert '9 Feb 1990' in p.inner_text('#stamp')
+                    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    p.click('#wide')
+                    assert p.get_attribute('#wide', 'aria-pressed') == 'true'
+                    p.locator('#examples button').last.click()
+                    assert len(p.query_selector_all('.break')) == 4
+                    assert p.input_value('#buoy') == '0003573'
+                    p.locator('#seek').press('Home')
+                    assert p.inner_text('#along') == '0 km'
+                    assert p.is_disabled('#prev')
+                    p.click('#next')
+                    assert p.input_value('#seek') == '1'
+                p.click('#play')
+                p.wait_for_function("document.querySelector('#gaps').textContent.includes('21 h gap')")
+                assert p.inner_text('#play').endswith('Play')
+                p.select_option('#buoy', '0003576')
+                assert p.inner_text('#along') == '7,376 km'
+                p.locator('#seek').press('Home')
+                p.click('#next')
+                with p.expect_download() as info:
+                    p.click('#export')
+                records = info.value.path().read_text().splitlines()
+                assert len(records)==3 and ',16.430,' in records[1]
+                p.goto(url+'?buoy=bad')
+                p.wait_for_selector('#map .trail')
+                assert 'absent' in p.inner_text('#notice')
                 assert not errors, errors
-                browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
+                b.close()
         finally:
             server.shutdown()
+            server.server_close()
+    print('Drift Tracks browser checks passed')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

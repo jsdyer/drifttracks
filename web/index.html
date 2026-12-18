@@ -1,40 +1,98 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="lagoon">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
+  <meta name="referrer" content="no-referrer">
+  <title>Replay 1990 Atlantic buoy tracks and measure drift · CoolCode</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
+  <a class="skip" href="#main">Skip to the map</a>
+  <header><a href="https://coolcode.ca/">← CoolCode.ca</a>
+    <nav aria-label="On this page"><a href="#log">Position log</a><a href="#sources">Sources</a></nav>
+  </header>
   <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
+    <div class="intro">
+      <div><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 170 84" fill="none" stroke-linecap="round">
+        <path d="M2 59q14-8 28 0t28 0 28 0 28 0 28 0 26 0M30 73q14 8 28 0t28 0 28 0 28 0" stroke="#59dec5" stroke-width="3"/>
+        <g transform="rotate(9 87 50)"><path d="M87 37V11m-10 9h20" stroke="#fff6d6" stroke-width="4"/><circle cx="87" cy="10" r="6" fill="#ffac60"/>
+        <path d="M58 35h58l-9 17H67z" fill="#ffac60"/><path d="M72 41h30" stroke="#073143" stroke-width="3"/></g>
+        <path d="M105 13q10 4 11 15M67 6q-12 5-14 16M62 1Q47 7 46 23M112 7q11 4 13 19" stroke="#59dec5" stroke-width="2"/></svg>
+        <b>Atlantic archive · 1990</b>
       </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
+    </div>
+    <p id="notice" role="status">Loading the 1990 positions…</p>
+    <noscript>Enable JavaScript to replay the positions. On buoy 0358188, the first and last published points in 1990 were about 2,189 km apart. The track measured about 3,792 km. See the source file below.</noscript>
+    <div id="viewer" hidden>
+      <div id="examples" role="group" aria-label="Featured tracks"></div>
+      <section class="board" aria-label="1990 buoy map">
+        <div class="bar">
+          <label id="label" for="buoy">Buoy</label><select id="buoy"></select>
+          <span id="range"></span><button id="share">Copy link</button>
+        </div>
+        <div class="readings">
+          <div><span class="key green">Along track</span><strong id="along"></strong></div>
+          <div><span class="key orange">From start</span><strong id="away"></strong></div>
+          <div class="position"><b id="stamp"></b><span id="coords"></span></div>
+        </div>
+        <div class="chart">
+          <svg id="map" role="img" aria-label="Buoy track with north up"></svg>
+        </div>
+        <div class="legend"><span>○ Start</span><span>◉ Selected</span><span class="key grey">Later track</span>
+          <button id="wide" aria-pressed="false">See Atlantic</button></div>
+        <div class="timeline">
+          <div class="dates"><span id="firstDate"></span><span id="count"></span><span id="lastDate"></span></div>
+          <input type="range" id="seek" aria-label="Recorded position in UTC" min="0" step="1">
+          <div class="actions">
+            <button id="play" class="primary">▶︎ Replay</button>
+            <button id="prevDay">−1 day</button><button id="nextDay">+1 day</button>
+            <button id="prev" aria-label="Previous position">‹</button><button id="next" aria-label="Next position">›</button>
+            <button id="end">Last point</button>
+            <span id="delta"></span>
+          </div>
+          <p id="gaps" hidden></p>
+        </div>
+      </section>
+      <div class="after">
+        <div id="prompt"></div>
+        <p>Tap a track to inspect a position. Use the slider or arrows where paths overlap. The dashed arc connects the endpoints by the shortest route on a sphere.</p>
+      </div>
+      <p id="message" role="status" hidden></p>
+      <section id="log">
+        <div class="row"><h2>Position log</h2><button id="export">Export through selection ↓</button></div>
+        <p id="record"></p>
+        <div class="rows"><table><thead><tr><th scope="col">UTC · 1990</th><th scope="col">Latitude</th><th scope="col">Longitude</th><th scope="col">Along track</th><th scope="col">From start</th></tr></thead><tbody id="nearby"></tbody></table></div>
+        <p class="small">Select a timestamp to move the marker. <a id="point">Link to this point</a> · <a class="raw" href="https://api-proxy.edh-cde.dfo-mpo.gc.ca/catalogue/records/8d3bf523-098a-4811-8054-d012861669f5/attachments/1990-eng.csv">DFO source CSV, 2.6 MB</a></p>
+      </section>
+    </div>
+    <section id="sources">
+      <h2>Reading the current</h2>
+      <div class="columns">
+        <div>
+          <h3>What was drifting?</h3>
+          <p>Researchers at the University of Kiel used drifters with a deep drogue, a sea anchor that follows water below the surface. A path tells you where a particular buoy went. Conditions can be very different at another depth or date.</p>
+          <p>On <a href="?buoy=0358188&amp;at=1990-02-08T18">8 February at 18:00 UTC</a>, buoy 0358188 was 1,271 km from its first position in the file. One day later it had travelled another 38 km but was 32 km closer to that starting point.</p>
+        </div>
+        <div>
+          <h3>How far is “far”?</h3>
+          <p>We add the great-circle distances between positions three hours apart, using a sphere of radius 6,371.0088 km. Direct distance uses only the first and selected positions. Figures round after summing. Movement between positions is unknown.</p>
+          <p>Breaks over three hours add no distance. Replay steps through the published positions and pauses at a gap. Start and finish refer to this file only. The north-up map scales longitude at its middle latitude. Simplified coasts are for orientation only.</p>
+        </div>
+      </div>
+      <h3>Archive and credits</h3>
+      <p><a href="https://open.canada.ca/data/en/dataset/8d3bf523-098a-4811-8054-d012861669f5">Kiel deep drifter data</a> · Institut für Meereskunde, University of Kiel, published by Fisheries and Oceans Canada. <a class="raw" href="https://api-proxy.edh-cde.dfo-mpo.gc.ca/catalogue/records/8d3bf523-098a-4811-8054-d012861669f5/attachments/1990-eng.csv">1990 English CSV</a> retrieved 18 December 2026. This historical edition covers 51 platform IDs and 43,198 distinct positions by ID and time. We collapsed 160 repeated coordinates at matching times on 0853589. Find a row by ARGOS number and UTC date and time. The original file counts longitude positive west. The export counts it positive east.</p>
+      <p>Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Made with <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a> · <a href="https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson">1:110m land</a>. Independent historical calculations. Unsuitable for navigation.</p>
+      <p>All tracks load together. Playback, distance calculations and exports run locally. Shared links include the buoy, time and map view in the URL, visible to the web host when opened. No location permission or saved settings.</p>
+      <p>Explore more water data in <a href="https://coolcode.ca/oceanobservatory/">Ocean Observatory</a> or <a href="https://coolcode.ca/trawldeck/">Trawl Deck</a>.</p>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer><span>By Jeffrey Dyer · <a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></span>{{ISSUE_LINK}}</footer>
 </body>
 </html>

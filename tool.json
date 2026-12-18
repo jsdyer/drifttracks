@@ -1,16 +1,29 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "drifttracks",
+  "title": "Drift Tracks",
+  "description": "Replay a drifting buoy across the Atlantic and see how far it travelled compared with where it started.",
+  "category": "explorers",
+  "tags": [
+    "drifting buoys",
+    "Atlantic Ocean",
+    "Kiel",
+    "DFO",
+    "ocean currents",
+    "Labrador Sea",
+    "oceanography",
+    "1990",
+    "ARGOS",
+    "trajectory",
+    "ocean drifters",
+    "displacement"
+  ],
+  "icon": "map",
+  "url": "/drifttracks/",
+  "source": "https://github.com/jsdyer/drifttracks",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Fisheries and Oceans Canada publishes the University of Kiel’s 1990 buoy positions. Coastlines come from Natural Earth."
   }
 }

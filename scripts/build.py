@@ -93,7 +93,18 @@ def render_page(page, tool, asset_prefix):
         page = page.replace(placeholder, markup if on_coolcode else "")
     if re.search(r"\{\{[A-Z_]+\}\}", page):
         raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+    datasets = []
+    if tool["id"] == "drifttracks":
+        status = json.loads((ROOT / "web/data/status.json").read_text())
+        datasets.append({
+            "@type": "Dataset", "@id": status["source"], "name": "Kiel deep drifter data, 1990",
+            "description": f'{status["positions"]:,} distinct timestamped positions from {status["platforms"]} platforms.',
+            "temporalCoverage": status["start"] + "/" + status["through"],
+            "creator": {"@type": "Organization", "name": "University of Kiel"},
+            "license": "https://open.canada.ca/en/open-government-licence-canada",
+            "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": status["source"]}
+        })
+    return add_search_metadata(page, tool, category="EducationalApplication", datasets=datasets)
 
 
 def build(root=ROOT):
