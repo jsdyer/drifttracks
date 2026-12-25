@@ -35,6 +35,25 @@ def main():
                 for w in (1280, 390, 320, 768):
                     p.set_viewport_size({'width': w, 'height': 980})
                     p.goto(url)
+                    p.wait_for_selector('#plot')
+                    assert p.is_disabled('#check')
+                    p.locator('#plot').press('ArrowRight')
+                    p.locator('#plot').press('Enter')
+                    assert p.inner_text('#travel') == '35.4 km'
+                    assert p.inner_text('#apart') == '1.2 km'
+                    assert 'from your guess' in p.inner_text('#forecast')
+                    assert 'view=reveal' in p.url and p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    p.reload()
+                    p.wait_for_selector('#answer')
+                    assert 'Nine positions' in p.inner_text('#forecast')
+                    assert p.locator('#fixes circle').count() == 9
+                    p.locator('#step').press('Home')
+                    assert '19 Dec' in p.inner_text('#clock')
+                    p.click('#next-round')
+                    p.click('#plot', position={'x': 60, 'y': 120})
+                    p.click('#check')
+                    assert 'from your guess' in p.inner_text('#forecast')
+                    p.click('#archive-link')
                     p.wait_for_selector('#map .trail')
                     assert p.inner_text('#along') == '3,792 km'
                     assert p.inner_text('#away') == '2,189 km'
@@ -44,7 +63,11 @@ def main():
                     p.click('#prompt button')
                     assert p.inner_text('#along') == '1,799 km'
                     assert p.inner_text('#away') == '1,271 km'
-                    p.click('#nextDay')
+                    p.click('#predict')
+                    p.click('#skip')
+                    assert '8 Feb' in p.inner_text('#platform')
+                    p.click('#inspect')
+                    p.wait_for_selector('#map .trail')
                     assert p.inner_text('#along') == '1,837 km'
                     assert p.inner_text('#away') == '1,239 km'
                     p.reload()

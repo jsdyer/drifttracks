@@ -1,7 +1,7 @@
 {
   "id": "drifttracks",
   "title": "Drift Tracks",
-  "description": "Replay a drifting buoy across the Atlantic and see how far it travelled compared with where it started.",
+  "description": "Draw where an Atlantic buoy might drift in a day. Replay its 1990 track and see how close you came.",
   "category": "explorers",
   "tags": [
     "drifting buoys",
@@ -15,7 +15,10 @@
     "ARGOS",
     "trajectory",
     "ocean drifters",
-    "displacement"
+    "displacement",
+    "buoy game",
+    "predict the drift",
+    "ocean map"
   ],
   "icon": "map",
   "url": "/drifttracks/",

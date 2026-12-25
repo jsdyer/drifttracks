@@ -1,5 +1,7 @@
 import {readState, makeTrack, km, atHour, csv} from './model.mjs';
 import {examples, home} from './config.mjs';
+import {canPlay, linkTo} from './voyage.mjs';
+import {challenge} from './challenge.mjs';
 import {draw} from './chart.mjs';
 const el = id => document.getElementById(id);
 const set = (id, value) => el(id).textContent = value;
@@ -24,8 +26,20 @@ async function main() {
   if (tracks.size!==meta.platforms || [...tracks.values()].reduce((total,t)=>total+t.points.length,0)!==meta.positions)
     throw Error('Incomplete data');
   let {track,index,wide,invalid} = readState(new URLSearchParams(location.search), tracks, home);
+  const params = new URLSearchParams(location.search), view = params.get('view');
+  document.querySelector('.modes').hidden = false;
+  const custom = params.has('buoy') || params.has('at');
+  if (!invalid && (view==='play' || view==='reveal' || (!custom && !wide && location.hash!=='#log'))) {
+    if (challenge(tracks,custom ? {track,index} : null,view==='reveal',{stamp,coords,day,hour})) {
+      el('challenge-link').setAttribute('aria-current','page');
+      el('notice').hidden=true;
+      return;
+    }
+    set('notice','That day is incomplete. Choose an earlier position to play.');
+    el('notice').hidden=false;
+  } else el('notice').hidden = !invalid;
+  el('archive-link').setAttribute('aria-current','page');
   el('viewer').hidden = false;
-  el('notice').hidden = !invalid;
   if(invalid) set('notice','That buoy or time is absent from the file. Showing the last position on the available track.');
   const seek = el('seek'), select = el('buoy'), map = el('map');
   set('label','Buoy · '+tracks.size);
@@ -77,6 +91,11 @@ async function main() {
   function update(i) {
     index=i;
     const p=track.points[i], last=track.points.length-1;
+    const ready = canPlay(track,i);
+    el('predict').hidden = !ready;
+    el('incomplete').hidden = ready;
+    el('predict').href = linkTo(track.id,p.at,'play');
+    el('challenge-link').href = ready ? el('predict').href : '?view=play';
     seek.value=i;
     seek.setAttribute('aria-valuetext',stamp(p)+' · '+coords(p));
     set('stamp',stamp(p)); set('coords',coords(p));
@@ -131,6 +150,7 @@ async function main() {
     el('examples').append(b);
   }
   choose(track,index);
+  if (location.hash==='#log') el('log').scrollIntoView();
   let width=map.clientWidth;
   new ResizeObserver(()=>{if(width!==map.clientWidth){width=map.clientWidth;setupMap();}}).observe(map);
   el('wide').onclick=()=>{wide=!wide;setupMap();save();};

@@ -61,3 +61,59 @@ test('Export only through selected position, conventional east-positive longitud
   assert.equal(rows.length,3);
   assert.ok(rows[1].startsWith('0358188,1990-01-01T00:00Z,56.906,-58.935,'));
 });
+
+import {canPlay, offset, position, direction, voyage, featured, linkTo} from '../web/voyage.mjs';
+import {rounds} from '../web/config.mjs';
+
+test('Day totals use this start even when it is late in a record',()=>{
+  const list=featured(tracks,rounds);
+  assert.equal(list.length,rounds.length);
+  const [day]=list;
+  assert.equal(day.start.at,'1990-12-19T18');
+  assert.equal(day.end.at,'1990-12-20T18');
+  assert.equal(day.samples.length,9);
+  assert.equal(day.along.toFixed(3),'35.378');
+  assert.equal(day.away.toFixed(3),'1.198');
+  assert.equal(direction(day.clue),'NE');
+  assert.equal(day.ring,5);
+  const extra={id:home,at:'1990-02-08T18',title:'February drift'};
+  const extended=featured(tracks,[...rounds,extra,{...extra,at:'1990-12-31T18'}]);
+  assert.equal(extended.length,rounds.length+1);
+  assert.equal(extended.at(-1).title,extra.title);
+  const url=new URLSearchParams(linkTo(extra.id,extra.at,'reveal'));
+  assert.equal(readState(url,tracks,home).track,t);
+  assert.equal(url.get('view'),'reveal');
+});
+
+test('Only exact, complete 24-hour windows make a game',()=>{
+  let windows=0;
+  for(const track of tracks.values()) {
+    let count=0;
+    for(const [i,p] of track.points.entries()) {
+      const day=voyage(track,i);
+      assert.equal(canPlay(track,i),track.points[i+8]?.hour===p.hour+24);
+      if (!day) continue;
+      assert.ok(day.away<=day.along+1e-8);
+      assert.ok(day.positions.every(({x,y})=>Math.hypot(x,y)<=day.ring*2));
+      if (p.gap || !i) assert.equal(day.clue,null);
+      count++;
+    }
+    assert.ok(count>0);
+    windows+=count;
+  }
+  assert.equal(windows,42783);
+});
+
+test('North up, east right, and round trips even across the meridian',()=>{
+  const start={lat:0,lon:0};
+  assert.equal(direction(offset(start,{lat:0,lon:1})),'E');
+  assert.equal(direction(offset(start,{lat:1,lon:0})),'N');
+  for(const origin of [start,{lat:75,lon:179.95},{lat:-50,lon:-179.93}]) {
+    for(const p of [{x:0,y:0},{x:-60,y:90},{x:43,y:-1}]) {
+      const end=position(origin,p);
+      assert.ok(Math.abs(distance(origin,end)-Math.hypot(p.x,p.y))<1e-7);
+      const q=offset(origin,end);
+      assert.ok(Math.hypot(q.x-p.x,q.y-p.y)<1e-7);
+    }
+  }
+});

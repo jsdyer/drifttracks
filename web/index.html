@@ -13,9 +13,7 @@
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to the map</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a>
-    <nav aria-label="On this page"><a href="#log">Position log</a><a href="#sources">Sources</a></nav>
-  </header>
+
   <main id="main">
     <div class="intro">
       <div><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
@@ -29,7 +27,99 @@
     </div>
     <p id="notice" role="status">Loading the 1990 positions…</p>
     <noscript>Enable JavaScript to replay the positions. On buoy 0358188, the first and last published points in 1990 were about 2,189 km apart. The track measured about 3,792 km. See the source file below.</noscript>
+    <nav class="modes" aria-label="Choose a map" hidden>
+      <a id="challenge-link" href="?view=play">Predict the drift</a><a id="archive-link" href="?buoy=0358188">Full tracks</a><a class="ref" href="#sources">Sources</a>
+    </nav>
+    <section id="challenge" hidden aria-labelledby="question">
+      <div class="deck">
+        <div class="ask">
+          <label for="round">Atlantic · 1990</label>
+          <select id="round" aria-label="Choose a day"></select>
+          <h2 id="question">Where will the buoy be tomorrow?</h2>
+          <p id="clue"></p>
+          <p id="instructions">Draw a route or tap a finish spot. Only the finish counts.</p>
+        </div>
+        <div class="ocean">
+          <svg id="plot" viewBox="-245 -220 490 440" role="application" tabindex="0" aria-label="Predict the finish on a north-up map" aria-describedby="keys">
+            <defs>
+              <pattern id="grid" patternUnits="userSpaceOnUse" x="0" y="0" width="44" height="44">
+                <path d="M0 44V0H44" fill="none" stroke="#70dddf" stroke-opacity=".2" stroke-width="1.5"/>
+              </pattern>
+              <pattern id="waves" patternUnits="userSpaceOnUse" width="255" height="145">
+                <path d="M41 19q6 5 12 0t12 0 12 0M53 26q6-4 12 0t12 0M161 89q6 5 12 0t12 0 12 0" stroke="#82dccb" stroke-width="2" stroke-opacity=".25" fill="none"/>
+              </pattern>
+              <radialGradient id="sea"><stop stop-color="#176678"/><stop offset="1" stop-color="#08344e"/></radialGradient>
+            </defs>
+            <rect x="-245" y="-220" width="490" height="440" fill="url(#sea)"/>
+            <rect x="-245" y="-220" width="490" height="440" fill="url(#grid)"/>
+            <rect x="-245" y="-220" width="490" height="440" fill="url(#waves)"/>
+            <g fill="none" stroke="#96ece2" stroke-opacity=".56" stroke-width="1.5">
+              <circle r="176"/><circle r="88" stroke-dasharray="4 5"/>
+              <path d="M-189 0H189M0-188V188M-124-124 124 124M124-124-124 124" stroke-opacity=".26"/>
+            </g>
+            <g aria-hidden="true" text-anchor="middle" class="chart-ink">
+              <text x="0" y="-193">N</text><text x="0" y="207">S</text>
+              <text x="-209" y="6">W</text><text x="209" y="6">E</text>
+              <text id="ring" x="-62" y="-58"></text>
+              <text id="limit" x="-125" y="-120"></text>
+              <path d="M194 -150l14-38 14 38-14-8z" fill="#ffb169" stroke="#073348" stroke-width="2"/>
+              <path d="M208-188v30l14 8z" fill="#fff4d3" stroke="none"/>
+            </g>
+            <polyline id="pencil" fill="none" stroke="#ffca77" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 8"/>
+            <polyline id="actual" fill="none" stroke="#80ffdb" stroke-width="5" stroke-linejoin="round"/>
+            <g id="fixes"></g>
+            <circle r="7" fill="#082d43" stroke="white" stroke-width="3"/>
+            <g id="float">
+              <g id="buoy-icon" stroke="#06293e" stroke-width="2.5" stroke-linejoin="round">
+                <path d="M0-28v-19" stroke="#ffdf9f" stroke-width="4"/>
+                <circle cy="-50" r="6" fill="#ffbd43" stroke="#fff7bd"/>
+                <path d="M-10-16l4-18H6l4 18" fill="#fa7c2b"/>
+                <path d="M-7-26H7" stroke="#fffce1" stroke-width="5"/>
+                <path d="M-23-17H23L14-3H-14z" fill="#ffa82e"/>
+                <path d="M-16-12H16" stroke="#fff6cf" stroke-width="3"/>
+                <path d="M-33-3q8 7 16 0t16 0 16 0 16 0" stroke="#b6fff3" fill="none" stroke-width="3"/>
+              </g>
+            </g>
+            <g id="pin" fill="none" stroke="#ffcf7b" stroke-width="3.5" visibility="hidden">
+              <circle r="12" stroke="#132e46" stroke-width="7"/><circle r="12"/>
+              <path d="M0-18V-6M0 6V18M-18 0H-6M6 0H18"/>
+            </g>
+          </svg>
+          <div class="keyline"><span id="plot-key"></span><span id="pointer-hint"></span></div>
+        </div>
+        <div class="helm">
+          <p id="forecast" role="status"></p>
+          <div id="guess-buttons">
+            <button id="check" class="primary" disabled>Check my guess</button>
+            <button id="skip">Just show me</button>
+          </div>
+          <div id="answer" hidden>
+            <div class="pair">
+              <div>Path in 24 h<strong id="travel"></strong></div>
+              <div>From start<strong id="apart"></strong></div>
+            </div>
+            <p id="finding"></p>
+            <div id="scrub">
+              <button id="again">Replay</button>
+              <label><span id="clock"></span>
+                <input id="step" type="range" min="0" max="8" value="8" aria-label="Observed position on this day">
+              </label>
+            </div>
+            <p id="reading"></p>
+            <button id="next-round" class="primary">Next day →</button>
+            <button id="retry">Try again</button>
+          </div>
+          <p id="keys">Use the arrow keys on the map to move your guess, then press Enter.</p>
+        </div>
+      </div>
+      <div class="manifest">
+        <div><b id="platform"></b><br><span id="origin"></span></div>
+        <a id="inspect">Full track →</a><a id="permalink">Link to this day</a>
+      </div>
+      <p class="small">Lines join readings three hours apart. The exact path between them is unknown. <a href="#sources">Data &amp; method</a></p>
+    </section>
     <div id="viewer" hidden>
+      <a class="log-jump" href="#log">Position log ↓</a>
       <div id="examples" role="group" aria-label="Featured tracks"></div>
       <section class="board" aria-label="1990 buoy map">
         <div class="bar">
@@ -56,6 +146,7 @@
             <button id="end">Last point</button>
             <span id="delta"></span>
           </div>
+          <a id="predict">Predict the next 24 hours →</a><span id="incomplete" class="small">Choose a point with 24 uninterrupted hours ahead to predict the drift.</span>
           <p id="gaps" hidden></p>
         </div>
       </section>
@@ -82,9 +173,11 @@
         <div>
           <h3>How far is “far”?</h3>
           <p>We add the great-circle distances between positions three hours apart, using a sphere of radius 6,371.0088 km. Direct distance uses only the first and selected positions. Figures round after summing. Movement between positions is unknown.</p>
-          <p>Breaks over three hours add no distance. Replay steps through the published positions and pauses at a gap. Start and finish refer to this file only. The north-up map scales longitude at its middle latitude. Simplified coasts are for orientation only.</p>
+          <p>Breaks over three hours add no distance. Replay steps through the published positions and pauses at a gap. Start and finish refer to this file only. The full track map scales longitude at its middle latitude. Simplified coasts are for orientation only.</p>
         </div>
       </div>
+      <h3>How close was your prediction?</h3>
+      <p>Start from any position with eight consecutive three-hour steps ahead. The clue uses the previous three hours where available. The game map faces north and preserves distances and bearings from the start. Its rings give a hint about the scale of the drift. The outer ring contains the whole day. We measure your miss directly from your last mark to the final position on the globe. Your drawing stays in this tab and is left out of shared links.</p>
       <h3>Archive and credits</h3>
       <p><a href="https://open.canada.ca/data/en/dataset/8d3bf523-098a-4811-8054-d012861669f5">Kiel deep drifter data</a> · Institut für Meereskunde, University of Kiel, published by Fisheries and Oceans Canada. <a class="raw" href="https://api-proxy.edh-cde.dfo-mpo.gc.ca/catalogue/records/8d3bf523-098a-4811-8054-d012861669f5/attachments/1990-eng.csv">1990 English CSV</a> retrieved 18 December 2026. This historical edition covers 51 platform IDs and 43,198 distinct positions by ID and time. We collapsed 160 repeated coordinates at matching times on 0853589. Find a row by ARGOS number and UTC date and time. The original file counts longitude positive west. The export counts it positive east.</p>
       <p>Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Made with <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a> · <a href="https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson">1:110m land</a>. Independent historical calculations. Unsuitable for navigation.</p>
@@ -93,6 +186,6 @@
     </section>
     <!-- common-use-links -->
   </main>
-  <footer><span>By Jeffrey Dyer · <a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></span>{{ISSUE_LINK}}</footer>
+  <footer><a href="https://coolcode.ca/">← CoolCode.ca</a><span>By Jeffrey Dyer · <a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></span>{{ISSUE_LINK}}</footer>
 </body>
 </html>

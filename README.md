@@ -5,7 +5,7 @@ By Jeffrey Dyer
 Replay archived Atlantic buoy positions from the [1990 Kiel data](https://open.canada.ca/data/en/dataset/8d3bf523-098a-4811-8054-d012861669f5) in [Drift Tracks](https://coolcode.ca/drifttracks/).
 
 <!-- coolcode:guide -->
-Choose Labrador Sea and jump to 8 February 1990 at 18:00 UTC. Advance one day. Buoy 0358188 travelled another 38 km but ended up 32 km closer to its starting point. Select North Sea to see how two gaps interrupt a track. The CSV export ends at the selected time.
+Draw a prediction for buoy 0012251 off Brazil on 19 December. Its next eight steps add up to 35.4 km, yet it ends only 1.2 km from the starting point that day. In Full tracks, choose Labrador Sea and jump to 8 February 1990 at 18:00 UTC. Advance one day. Buoy 0358188 travelled another 38 km but ended up 32 km closer to its starting point. Select North Sea to see how two gaps interrupt a track. The CSV export ends at the selected time.
 <!-- /coolcode:guide -->
 
 ## What is included
@@ -15,6 +15,12 @@ The University of Kiel's Institut für Meereskunde collected deep-drogue drifter
 The file contains 43,358 rows. There are 43,198 distinct pairs of platform ID and UTC timestamp across 51 platforms. We collapsed 160 repeats on 0853589 with matching coordinates. Temperature and current columns are outside this position-only export. We preserve the source's three decimal places for latitude and longitude. The source uses positive west longitude. We reverse that sign for conventional east-positive coordinates.
 
 The 1990 file bounds each track. No launch date or recovery date is inferred. Positions are those in the file, potentially including processed values. A record describes one instrument, without enough information to infer tides, other current depths, navigation routes or pollution transport.
+
+## Predict the drift
+
+Start with the [day off Brazil](https://coolcode.ca/drifttracks/?buoy=0012251&at=1990-12-19T18&view=play). Tap, draw, or focus the map and use arrows (Shift for smaller steps) and Enter. Only the last mark counts. After revealing, scrub through nine positions. With reduced motion, Replay steps manually. A [shared answer](https://coolcode.ca/drifttracks/?buoy=0012251&at=1990-12-19T18&view=reveal) leaves out the drawing and score. Full track opens the end of the day after revealing, or the start before guessing. In the archive, choose Predict the next 24 hours on any eligible record.
+
+Each game spans eight consecutive three-hour intervals. The 1990 file offers 42,783 such starts across all 51 platforms. Adjacent games can overlap. For 0012251 the source CSV lines 27854 through 27862 (one-based including header) run from 18:00 UTC on 19 December through 18:00 the next day. We subtract cumulative lengths at these two readings and calculate displacement from this day's start. Both the clue and score use great-circle distances. The clue uses the previous step only when it is three hours long. The local grid is azimuthal equidistant with the first position at its centre. The scale is a hint, chosen from rounded distances to contain all nine points. The prediction is projected back to latitude and longitude before scoring. Straight segments and smooth playback illustrate the order of records. They cannot recover movement between readings.
 
 ## Measurements
 
@@ -46,6 +52,8 @@ python3 tests/browser_smoke.py
 Optionally set CHROMIUM_PATH to an existing Chromium binary.
 
 ## Expand or customize
+
+Add a challenge by appending, for example, `{id:'0358188', at:'1990-02-08T18', title:'February drift'}` to `rounds` in `web/config.mjs`. Use a seven-digit ID and a UTC timestamp in the file with eight uninterrupted later readings. The first valid round opens by default. Test the round and its answer link with the commands above. The whole archive stays available without configuring a round.
 
 Edit `web/config.mjs` to add a featured platform. For example append `{id:'0854589', title:'Caribbean', hint:'Westward track'}` to the examples array. The main selector always includes every platform. The worked February link in the HTML and the accompanying shortcut assume the current Labrador Sea example. Update these if changing the opening example.
 
